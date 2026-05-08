@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExpensePro Premium | Smart Financial Tracker</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body data-theme="light">
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-container">
+        <div class="login-card">
+            <div class="logo mb-6" style="justify-content: center;">
+                <span class="title-emoji">💰</span>
+                <span>ExpensePro</span>
+            </div>
+            <h2>Welcome Back</h2>
+            <p class="text-muted mb-8">Enter your email to access your personal dashboard.</p>
+            <form id="loginForm">
+                <div class="form-group" style="text-align: left;">
+                    <label>Email Address</label>
+                    <input type="email" id="userEmail" placeholder="name@example.com" required>
+                </div>
+                <div class="form-group" style="text-align: left;">
+                    <label>Password</label>
+                    <input type="password" id="userPassword" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-full" style="width: 100%; justify-content: center; height: 52px;">
+                    Enter Dashboard <i data-lucide="arrow-right"></i>
+                </button>
+            </form>
+            <p class="mt-8 text-muted" style="font-size: 0.8rem;">Secure local-only storage</p>
+        </div>
+    </div>
+
+    <div class="app-container" id="main-app" style="display: none;">
+        <!-- Sidebar -->
+        <aside id="sidebar">
+            <div class="logo">
+                <span class="title-emoji">💰</span>
+                <span>ExpensePro</span>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="#" class="active" onclick="switchTab('dashboard')"><i data-lucide="layout"></i> Dashboard</a></li>
+                    <li><a href="#" onclick="switchTab('expenses')"><i data-lucide="wallet"></i> Expenses</a></li>
+                    <li><a href="#" onclick="switchTab('water')"><i data-lucide="compass"></i> Smart Predictions</a></li>
+                    <li><a href="#" onclick="switchTab('bills')"><i data-lucide="file-text"></i> Monthly Bills</a></li>
+                    <li><a href="#" onclick="switchTab('reports')"><i data-lucide="pie-chart"></i> Smart Reports</a></li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info mb-4 flex items-center gap-3 p-2" id="userDisplay" style="border-top: 1px solid var(--border); padding-top: 1.5rem; display: none;">
+                    <div class="user-avatar">
+                        <i data-lucide="user"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <p class="font-bold text-sm truncate" id="displayEmail">user@example.com</p>
+                        <a href="#" onclick="logout()" class="text-xs text-danger flex items-center gap-1" style="text-decoration: none;">
+                            <i data-lucide="log-out" style="width: 12px;"></i> Sign Out
+                        </a>
+                    </div>
+                </div>
+                <button class="btn btn-ghost w-full" id="themeToggle" style="width: 100%; justify-content: center;">
+                    <i data-lucide="sun" id="themeIcon"></i>
+                    <span id="themeText">Light Mode</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main>
+            <header>
+                <div>
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <p id="currentDate">Tuesday, May 5, 2026</p>
+                </div>
+                <div class="flex gap-2">
+                    <button class="btn btn-primary" onclick="openModal('expense')">
+                        <i data-lucide="plus-circle"></i> Add Transaction
+                    </button>
+                    <button class="btn btn-ghost" id="exportBtn">
+                        <i data-lucide="share-2"></i> Export CSV
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard Tab -->
+            <section id="dashboard-tab" class="tab-content">
+                <div class="stats-grid">
+                    <div class="card">
+                        <div class="card-icon" style="color: var(--primary);"><i data-lucide="credit-card"></i></div>
+                        <div class="card-title">Total Spending</div>
+                        <div class="card-value" id="totalSpending">₹0.00</div>
+                        <div class="card-trend text-muted" id="spendingSubtitle">
+                            This month's total
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon" style="color: var(--accent);"><i data-lucide="target"></i></div>
+                        <div class="card-title">Monthly Budget</div>
+                        <div class="card-value" id="monthlyBudgetDisplay">₹10,000</div>
+                        <div class="card-trend text-success" id="budgetRemaining">
+                            <i data-lucide="smile"></i> Safe zone
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon" style="color: #3b82f6;"><i data-lucide="waves"></i></div>
+                        <div class="card-title">Water Tracker</div>
+                        <div class="card-value" id="totalWaterExpense">₹0.00</div>
+                        <div class="card-trend" id="waterStats">
+                            0 units used
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon" style="color: var(--secondary);"><i data-lucide="clock"></i></div>
+                        <div class="card-title">Pending Bills</div>
+                        <div class="card-value" id="unpaidBillsCount">0</div>
+                        <div class="card-trend text-warning" id="nextBillDue">
+                            No immediate dues
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h3><i data-lucide="activity"></i> Spending Breakdown</h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3><i data-lucide="trending-up"></i> 7-Day Velocity</h3>
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="insights-section mt-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="flex items-center gap-2"><i data-lucide="sparkles"></i> AI Financial Intelligence</h3>
+                        <span class="badge" style="background: var(--bg-glass); color: var(--accent);">Live Analysis</span>
+                    </div>
+                    <div class="insights-grid" id="smartInsightsList">
+                        <!-- Smart Insight Cards will be injected here -->
+                    </div>
+                </div>
+
+                <div class="goals-section mt-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="flex items-center gap-2"><i data-lucide="target"></i> Saving Goals</h3>
+                        <button class="btn btn-ghost" onclick="addGoalPrompt()" style="padding: 0.5rem 1rem;">
+                            <i data-lucide="plus"></i> New Goal
+                        </button>
+                    </div>
+                    <div class="stats-grid" id="goalsList">
+                        <!-- Goals will be injected here -->
+                    </div>
+                </div>
+
+                <div class="rewards-section mt-8">
+                    <h3 class="mb-4 flex items-center gap-2"><i data-lucide="award"></i> Achievement Streaks</h3>
+                    <div class="stats-grid" id="streaksList">
+                        <div class="card" style="border-left: 4px solid var(--accent);">
+                            <div class="card-title">Savings Streak 🔥</div>
+                            <div class="card-value" id="savingsStreak">0 Days</div>
+                            <p class="text-muted mt-2">Spend less than budget to grow!</p>
+                        </div>
+                        <div class="card" style="border-left: 4px solid var(--success);">
+                            <div class="card-title">Current Rank 🏆</div>
+                            <div class="card-value" style="font-size: 1.5rem;" id="userRank">Bronze Saver</div>
+                            <p class="text-muted mt-2">Next: Silver (5 Day Streak)</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Expenses Tab -->
+            <section id="expenses-tab" class="tab-content" style="display: none;">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="flex items-center gap-2"><i data-lucide="list"></i> Transaction History</h3>
+                    <div class="flex gap-2">
+                        <div style="position: relative;">
+                            <i data-lucide="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; color: var(--text-muted);"></i>
+                            <input type="text" id="expenseSearch" placeholder="Find expense..." style="padding-left: 38px; width: 250px;">
+                        </div>
+                        <select id="categoryFilter" style="width: 180px;">
+                            <option value="All">All Categories</option>
+                            <option value="Food">🍕 Food</option>
+                            <option value="Travel">✈️ Travel</option>
+                            <option value="Bills">📄 Bills</option>
+                            <option value="Shopping">🛍️ Shopping</option>
+                            <option value="Others">📦 Others</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="expenseTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Description</th>
+                                <th>Location</th>
+                                <th>Amount</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenseList">
+                            <!-- JS will populate -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Smart Budget & Prediction Tab -->
+            <section id="water-tab" class="tab-content" style="display: none;">
+                <div class="prediction-grid">
+                    <!-- Left Column: Budget Meter & Predictions -->
+                    <div class="card prediction-main-card">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="flex items-center gap-2"><i data-lucide="compass"></i> Budget Velocity</h3>
+                            <div class="prediction-status" id="predictionStatus">ON TRACK</div>
+                        </div>
+
+                        <div class="budget-meter-container">
+                            <svg class="budget-meter" width="280" height="280">
+                                <circle class="meter-bg" stroke="var(--border)" stroke-width="16" fill="transparent" r="120" cx="140" cy="140"/>
+                                <circle id="budgetMeterCircle" class="meter-progress" stroke="url(#budgetGrad)" stroke-width="16" stroke-linecap="round" fill="transparent" r="120" cx="140" cy="140"/>
+                                <defs>
+                                    <linearGradient id="budgetGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#8b5cf6" />
+                                        <stop offset="100%" stop-color="#6366f1" />
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            <div class="meter-text">
+                                <span id="budgetMeterPercent" class="percent">0%</span>
+                                <span class="label">Budget Used</span>
+                                <span id="budgetMeterSpent" class="amount">₹0</span>
+                            </div>
+                        </div>
+
+                        <div class="daily-analysis mt-8">
+                            <div class="flex justify-around items-center text-center">
+                                <div class="analysis-item">
+                                    <p class="text-xs text-muted">Today</p>
+                                    <p class="font-bold" id="spendToday">₹0</p>
+                                </div>
+                                <div class="divider-v"></div>
+                                <div class="analysis-item">
+                                    <p class="text-xs text-muted">Yesterday</p>
+                                    <p class="font-bold" id="spendYesterday">₹0</p>
+                                </div>
+                                <div class="divider-v"></div>
+                                <div class="analysis-item">
+                                    <p class="text-xs text-muted">Change</p>
+                                    <p id="spendingChange" class="font-bold">--</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: AI Suggestions & Category Allocation -->
+                    <div class="prediction-sidebar">
+                        <div class="card mb-4 ai-insight-card" id="aiBudgetCard">
+                            <div class="card-title flex items-center gap-2"><i data-lucide="sparkles"></i> AI Suggestion</div>
+                            <p id="aiBudgetMessage" class="text-sm mt-3">Analyzing your habits...</p>
+                        </div>
+
+                        <div class="card mb-4">
+                            <div class="card-title mb-4">Category Allocation</div>
+                            <div id="categoryAllocation" class="allocation-list">
+                                <!-- Mini bars will be injected here -->
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-title mb-2">Exhaustion Prediction 🔮</div>
+                            <p class="text-xs text-muted mb-3">Estimated date you'll hit ₹0:</p>
+                            <div id="exhaustionDate" class="card-value" style="font-size: 1.5rem; color: var(--primary);">--</div>
+                            <p class="text-xs text-muted mt-2" id="exhaustionWarning"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-grid mt-6">
+                    <div class="chart-container">
+                        <h3><i data-lucide="activity"></i> Spending Velocity</h3>
+                        <canvas id="predictionChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bills Manager Tab -->
+            <section id="bills-tab" class="tab-content" style="display: none;">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="flex items-center gap-2"><i data-lucide="calendar"></i> Scheduled Bills</h3>
+                    <div class="flex gap-2">
+                        <button class="btn btn-ghost" onclick="mockOCR()">
+                            <i data-lucide="scan"></i> Scan Bill (AI)
+                        </button>
+                        <button class="btn btn-primary" onclick="openModal('bill')">
+                            <i data-lucide="plus"></i> New Fixed Bill
+                        </button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Bill Name</th>
+                                <th>Amount</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="billList">
+                            <!-- JS will populate -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <!-- Reports/Insights Tab -->
+            <section id="reports-tab" class="tab-content" style="display: none;">
+                <!-- AI Summary Card -->
+                <div class="card ai-summary-card mb-8">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="ai-avatar">
+                            <i data-lucide="brain-circuit"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold">AI Financial Analysis</h3>
+                            <p class="text-xs text-muted" id="aiLastUpdated">Last analyzed: Just now</p>
+                        </div>
+                    </div>
+                    <p class="ai-summary-text" id="aiSummaryText">
+                        Analyzing your spending patterns... Give me a moment to crunch the numbers.
+                    </p>
+                    <div class="flex gap-4 mt-6">
+                        <button class="btn btn-primary btn-sm" onclick="showToast('AI analysis refreshed!', 'success')">
+                            <i data-lucide="refresh-cw" style="width: 14px;"></i> Refresh Analysis
+                        </button>
+                        <button class="btn btn-ghost btn-sm" onclick="shareReport()">
+                            <i data-lucide="share-2" style="width: 14px;"></i> Share Report
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Insights Grid -->
+                <h3 class="mb-4 flex items-center gap-2"><i data-lucide="zap"></i> Smart Insights</h3>
+                <div class="insights-grid mb-8" id="reportsInsightsGrid">
+                    <!-- 6-8 Insight cards will be injected here -->
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-grid mb-8">
+                    <div class="chart-container">
+                        <h3><i data-lucide="trending-up"></i> Weekly Spending Trend</h3>
+                        <canvas id="weeklyTrendChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3><i data-lucide="bar-chart"></i> Category Comparison</h3>
+                        <canvas id="comparisonBarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Highlights & Budget vs Actual -->
+                <div class="stats-grid mb-8">
+                    <div class="card">
+                        <div class="card-title">Budget vs Actual</div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span id="budgetProgressLabel">0% Used</span>
+                            <span id="budgetRemainingLabel">₹0 Left</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="budgetProgressBar" class="progress-fill" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-muted mt-2" id="budgetAdvice">Stay focused on your goal!</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon" style="color: var(--success);"><i data-lucide="arrow-down-circle"></i></div>
+                        <div class="card-title">Best Saving Day</div>
+                        <div class="card-value" style="font-size: 1.5rem;" id="bestSavingDay">--</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon" style="color: var(--danger);"><i data-lucide="arrow-up-circle"></i></div>
+                        <div class="card-title">Highest Spending Day</div>
+                        <div class="card-value" style="font-size: 1.5rem;" id="worstSpendingDay">--</div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions Bar -->
+                <div class="card mb-8">
+                    <h3 class="mb-4">Quick Actions</h3>
+                    <div class="flex gap-4 flex-wrap">
+                        <button class="btn btn-ghost" onclick="updateBudget()">
+                            <i data-lucide="target"></i> Set Budget
+                        </button>
+                        <button class="btn btn-ghost" onclick="exportToCSV()">
+                            <i data-lucide="file-text"></i> Detailed CSV
+                        </button>
+                        <button class="btn btn-primary" onclick="showToast('Optimization logic running...', 'primary')">
+                            <i data-lucide="wand-2"></i> Optimize Spending
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal" id="expenseModal">
+        <div class="modal-content">
+            <h2 class="mb-6">Record Expense</h2>
+            <form id="expenseForm">
+                <div class="form-group">
+                    <label>Amount (₹)</label>
+                    <input type="number" id="expAmount" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="expCategory">
+                        <option value="Food">Food 🍕</option>
+                        <option value="Travel">Travel ✈️</option>
+                        <option value="Bills">Bills 📄</option>
+                        <option value="Shopping">Shopping 🛍️</option>
+                        <option value="Others">Others 📦</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Transaction Date</label>
+                    <input type="date" id="expDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Location / Store</label>
+                    <input type="text" id="expLocation" placeholder="e.g., Starbucks, Amazon">
+                </div>
+                <div class="form-group">
+                    <label>Note / Description</label>
+                    <textarea id="expDesc" rows="3" placeholder="What did you spend on?"></textarea>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('expense')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="billModal">
+        <div class="modal-content">
+            <h2 class="mb-6">Add Fixed Bill</h2>
+            <form id="billForm">
+                <div class="form-group">
+                    <label>Bill Identification</label>
+                    <input type="text" id="billName" placeholder="e.g., Apartment Rent, Internet" required>
+                </div>
+                <div class="form-group">
+                    <label>Amount (₹)</label>
+                    <input type="number" id="billAmount" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label>Recurring Due Date (Day of Month)</label>
+                    <input type="number" id="billDay" min="1" max="31" value="1" required>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('bill')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Bill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Invoice / Visual Bill Modal -->
+    <div class="modal" id="invoiceModal">
+        <div class="modal-content invoice-card-container" style="max-width: 500px; padding: 0; overflow: hidden; border: none; background: transparent;">
+            <div class="invoice-box">
+                <div class="invoice-header">
+                    <div class="logo">
+                        <span class="title-emoji">💰</span>
+                        <span>ExpensePro</span>
+                    </div>
+                    <div class="status-stamp" id="invoiceStatusStamp">UNPAID</div>
+                </div>
+                
+                <div class="invoice-body">
+                    <div class="flex justify-between mb-8">
+                        <div>
+                            <h4 class="text-muted text-xs uppercase letter-spacing-1">Bill From</h4>
+                            <p class="font-bold">Digital Services Ltd.</p>
+                            <p class="text-xs text-muted">billing@digitalservices.com</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <h4 class="text-muted text-xs uppercase letter-spacing-1">Invoice Date</h4>
+                            <p class="font-bold" id="invoiceDate">--</p>
+                        </div>
+                    </div>
+
+                    <div class="invoice-item-row">
+                        <div class="item-desc">
+                            <p class="font-bold" id="invoiceBillName">--</p>
+                            <p class="text-xs text-muted">Monthly Recurring Service</p>
+                        </div>
+                        <div class="item-price">
+                            <p class="font-bold" id="invoiceAmount">₹0.00</p>
+                        </div>
+                    </div>
+
+                    <div class="invoice-divider"></div>
+
+                    <div class="flex justify-between items-center mb-8">
+                        <div class="qr-mockup">
+                            <i data-lucide="qr-code" style="width: 60px; height: 60px; opacity: 0.5;"></i>
+                        </div>
+                        <div style="text-align: right;">
+                            <p class="text-xs text-muted">Total Amount Due</p>
+                            <p class="invoice-total" id="invoiceTotal">₹0.00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="invoice-footer">
+                    <button class="btn btn-ghost" onclick="closeModal('invoice')" style="flex: 1;">Close</button>
+                    <button class="btn btn-ghost" onclick="shareInvoice()" style="flex: 1;">
+                        <i data-lucide="share-2" style="width: 18px;"></i>
+                    </button>
+                    <button class="btn btn-primary" id="invoicePayBtn" style="flex: 2;">
+                        <i data-lucide="check-circle"></i> Pay This Bill
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- OCR Mockup Modal -->
+    <div class="modal" id="ocrModal">
+        <div class="modal-content" style="max-width: 400px; text-align: center;">
+            <div id="ocrLoading">
+                <i data-lucide="loader-2" class="animate-spin mb-4" style="width: 48px; height: 48px; color: var(--primary);"></i>
+                <h2>Scanning Bill...</h2>
+                <p class="text-muted mt-2">AI is extracting transaction details</p>
+            </div>
+            <div id="ocrResult" style="display: none;">
+                <i data-lucide="check-circle" class="mb-4" style="width: 48px; height: 48px; color: var(--success);"></i>
+                <h2>Bill Extracted!</h2>
+                <div class="card mt-4" style="text-align: left;">
+                    <p><strong>Merchant:</strong> Starbucks</p>
+                    <p><strong>Amount:</strong> ₹350.00</p>
+                    <p><strong>Date:</strong> 2026-05-07</p>
+                </div>
+                <button class="btn btn-primary mt-6 w-full" onclick="confirmOCR()">Add to Expenses</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
